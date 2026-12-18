@@ -29,6 +29,20 @@ jobs:
             echo "::error::Unexpected UnicodeData toolchain: ${DATA_TOOLCHAIN}"
             exit 1
           fi
+          # util's toolchain only ever moves forward: keep it unless UnicodeData's is a
+          # higher release. Releases compare as versions, the way Lean's release scripts do
+          # (v4.37.1 < v4.38.0-rc1 < v4.38.0); in version order, `~` sorts before anything.
+          UTIL_TOOLCHAIN=$(tr -d '\n' < util/lean-toolchain)
+          RELEASE='^leanprover/lean4:v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$'
+          if [[ "$UTIL_TOOLCHAIN" =~ $RELEASE && "$DATA_TOOLCHAIN" =~ $RELEASE ]]; then
+            HIGHEST=$(printf '%s\n' "${UTIL_TOOLCHAIN/-rc/~rc}" "${DATA_TOOLCHAIN/-rc/~rc}" | sort -V | tail -n 1)
+            if [ "$HIGHEST" != "${DATA_TOOLCHAIN/-rc/~rc}" ]; then
+              DATA_TOOLCHAIN=$UTIL_TOOLCHAIN
+            fi
+          elif [ "$UTIL_TOOLCHAIN" != "$DATA_TOOLCHAIN" ]; then
+            echo "::warning::Can't compare ${UTIL_TOOLCHAIN} with ${DATA_TOOLCHAIN}; keeping ${UTIL_TOOLCHAIN}"
+            DATA_TOOLCHAIN=$UTIL_TOOLCHAIN
+          fi
           echo "data_rev=$DATA_REV" >> $GITHUB_OUTPUT
           echo "data_short_rev=${DATA_REV:0:7}" >> $GITHUB_OUTPUT
           echo "data_toolchain=$DATA_TOOLCHAIN" >> $GITHUB_OUTPUT
