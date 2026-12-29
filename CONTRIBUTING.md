@@ -14,6 +14,7 @@ Please open an issue before starting on a larger change, such as a new feature o
 lake build --wfail                   # the library; warnings are errors
 cd util && lake build --wfail        # table generators and tests
 lake exe TestTables                  # (in util) check the library against UnicodeData
+lake exe lookup é                    # (in util) show what the library returns for a character
 ```
 
 The lookup tables in `data/` are generated from the Unicode Character Database by `util/MakeTables` (`cd util && lake exe MakeTables`), and the C tables in `UnicodeCLib/` by `util/MakeCLib`. Don't edit generated files by hand. Change the generator and regenerate instead. See [TABLES.md](TABLES.md) for how the tables are generated, laid out and read.

@@ -31,5 +31,3 @@ extern_lib libunicodeclib := UnicodeCLib.fetch
 @[default_target]
 lean_lib UnicodeBasic where
   moreLinkObjs := #[UnicodeCLib]
-
-lean_exe lookup
