@@ -22,6 +22,8 @@ example : isIDContinue '٣' = true := by decide +kernel
 example : isXIDContinue '\u037A' = false := by decide +kernel
 example : isPatternSyntax '+' = true := by decide +kernel
 example : isIDCompatMathStart '∂' = true := by decide +kernel
+example : isDiacritic '^' = true := by decide +kernel
+example : isGraphemeBase 'a' = true := by decide +kernel
 example : isUppercase 'Σ' = true := by decide +kernel
 example : isLowercase 'ς' = true := by decide +kernel
 example : getUpperChar 'é' = 'É' := by decide +kernel
@@ -271,6 +273,84 @@ def testPatternSyntax (d : UnicodeData) : Bool :=
 def testPatternWhiteSpace (d : UnicodeData) : Bool :=
   PropList.isPatternWhiteSpace d.code == isPatternWhiteSpace d.char
 
+def testDash (d : UnicodeData) : Bool :=
+  PropList.isDash d.code == isDash d.char
+
+def testDeprecated (d : UnicodeData) : Bool :=
+  PropList.isDeprecated d.code == isDeprecated d.char
+
+def testDiacritic (d : UnicodeData) : Bool :=
+  PropList.isDiacritic d.code == isDiacritic d.char
+
+def testExtender (d : UnicodeData) : Bool :=
+  PropList.isExtender d.code == isExtender d.char
+
+def testHyphen (d : UnicodeData) : Bool :=
+  PropList.isHyphen d.code == isHyphen d.char
+
+def testIDSBinaryOperator (d : UnicodeData) : Bool :=
+  PropList.isIDSBinaryOperator d.code == isIDSBinaryOperator d.char
+
+def testIDSTrinaryOperator (d : UnicodeData) : Bool :=
+  PropList.isIDSTrinaryOperator d.code == isIDSTrinaryOperator d.char
+
+def testIDSUnaryOperator (d : UnicodeData) : Bool :=
+  PropList.isIDSUnaryOperator d.code == isIDSUnaryOperator d.char
+
+def testIdeographic (d : UnicodeData) : Bool :=
+  PropList.isIdeographic d.code == isIdeographic d.char
+
+def testLogicalOrderException (d : UnicodeData) : Bool :=
+  PropList.isLogicalOrderException d.code == isLogicalOrderException d.char
+
+def testModifierCombiningMark (d : UnicodeData) : Bool :=
+  PropList.isModifierCombiningMark d.code == isModifierCombiningMark d.char
+
+def testPrependedConcatenationMark (d : UnicodeData) : Bool :=
+  PropList.isPrependedConcatenationMark d.code == isPrependedConcatenationMark d.char
+
+def testQuotationMark (d : UnicodeData) : Bool :=
+  PropList.isQuotationMark d.code == isQuotationMark d.char
+
+def testRadical (d : UnicodeData) : Bool :=
+  PropList.isRadical d.code == isRadical d.char
+
+def testSentenceTerminal (d : UnicodeData) : Bool :=
+  PropList.isSentenceTerminal d.code == isSentenceTerminal d.char
+
+def testSoftDotted (d : UnicodeData) : Bool :=
+  PropList.isSoftDotted d.code == isSoftDotted d.char
+
+def testTerminalPunctuation (d : UnicodeData) : Bool :=
+  PropList.isTerminalPunctuation d.code == isTerminalPunctuation d.char
+
+def testUnifiedIdeograph (d : UnicodeData) : Bool :=
+  PropList.isUnifiedIdeograph d.code == isUnifiedIdeograph d.char
+
+def testASCIIHexDigit (d : UnicodeData) : Bool :=
+  PropList.isASCIIHexDigit d.code == isASCIIHexDigit d.char
+
+def testJoinControl (d : UnicodeData) : Bool :=
+  PropList.isJoinControl d.code == isJoinControl d.char
+
+def testRegionalIndicator (d : UnicodeData) : Bool :=
+  PropList.isRegionalIndicator d.code == isRegionalIndicator d.char
+
+def testVariationSelector (d : UnicodeData) : Bool :=
+  PropList.isVariationSelector d.code == isVariationSelector d.char
+
+def testBidiControl (d : UnicodeData) : Bool :=
+  PropList.isBidiControl d.code == isBidiControl d.char
+
+def testHexDigit (d : UnicodeData) : Bool :=
+  PropList.isHexDigit d.code == isHexDigit d.char
+
+def testGraphemeExtend (d : UnicodeData) : Bool :=
+  DerivedCoreProperties.isGraphemeExtend d.code == isGraphemeExtend d.char
+
+def testGraphemeBase (d : UnicodeData) : Bool :=
+  DerivedCoreProperties.isGraphemeBase d.code == isGraphemeBase d.char
+
 def testWhiteSpace (d : UnicodeData) : Bool :=
   PropList.isWhiteSpace d.code == isWhiteSpace d.char
 
@@ -283,31 +363,57 @@ def testScriptExtensions (d : UnicodeData) : Bool :=
   v.toArray.all scx.contains && scx.all v.contains
 
 def tests : Array (String × (UnicodeData → Bool)) := #[
+  ("ASCII_Hex_Digit", testASCIIHexDigit),
   ("Alphabetic", testAlphabetic),
   ("Bidi_Class", testBidiClass),
+  ("Bidi_Control", testBidiControl),
   ("Bidi_Mirrored", testBidiMirrored),
   ("Canonical_Combining_Class", testCanonicalCombiningClass),
   ("Canonical_Decomposition_Mapping", testCanonicalDecompositionMapping),
   ("Case_Folding", testCaseFolding),
   ("Case_Mapping", testCaseMapping),
   ("Cased", testCased),
+  ("Dash", testDash),
   ("Decomposition_Mapping", testDecompositionMapping),
   ("Default_Ignorable_Code_Point", testDefaultIgnorableCodePoint),
+  ("Deprecated", testDeprecated),
+  ("Diacritic", testDiacritic),
+  ("Extender", testExtender),
+  ("General_Category", testGeneralCategory),
+  ("Grapheme_Base", testGraphemeBase),
+  ("Grapheme_Extend", testGraphemeExtend),
+  ("Hex_Digit", testHexDigit),
+  ("Hyphen", testHyphen),
+  ("IDS_Binary_Operator", testIDSBinaryOperator),
+  ("IDS_Trinary_Operator", testIDSTrinaryOperator),
+  ("IDS_Unary_Operator", testIDSUnaryOperator),
   ("ID_Compat_Math_Continue", testIDCompatMathContinue),
   ("ID_Compat_Math_Start", testIDCompatMathStart),
   ("ID_Continue", testIDContinue),
   ("ID_Start", testIDStart),
+  ("Ideographic", testIdeographic),
+  ("Join_Control", testJoinControl),
+  ("Logical_Order_Exception", testLogicalOrderException),
   ("Lowercase", testLowercase),
   ("Math", testMath),
+  ("Modifier_Combining_Mark", testModifierCombiningMark),
   ("Name", testName),
   ("Noncharacter_Code_Point", testNoncharacterCodePoint),
+  ("Numeric_Value", testNumericValue),
   ("Pattern_Syntax", testPatternSyntax),
   ("Pattern_White_Space", testPatternWhiteSpace),
-  ("Uppercase", testUppercase),
-  ("Numeric_Value", testNumericValue),
+  ("Prepended_Concatenation_Mark", testPrependedConcatenationMark),
+  ("Quotation_Mark", testQuotationMark),
+  ("Radical", testRadical),
+  ("Regional_Indicator", testRegionalIndicator),
   ("Script", testScript),
   ("Script_Extensions", testScriptExtensions),
-  ("General_Category", testGeneralCategory),
+  ("Sentence_Terminal", testSentenceTerminal),
+  ("Soft_Dotted", testSoftDotted),
+  ("Terminal_Punctuation", testTerminalPunctuation),
+  ("Unified_Ideograph", testUnifiedIdeograph),
+  ("Uppercase", testUppercase),
+  ("Variation_Selector", testVariationSelector),
   ("White_Space", testWhiteSpace),
   ("XID_Continue", testXIDContinue),
   ("XID_Start", testXIDStart)]
