@@ -5,8 +5,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 import UnicodeBasic
 import Cli
+import Lean.Data.Json
 
-open Unicode Cli
+open Unicode Cli Lean
 
 /-! Command line tool to look up the Unicode properties of characters -/
 
@@ -223,6 +224,74 @@ def printFull (c : Char) (all : Bool) : IO Unit := do
       else [0xD800 + ((c.toNat - 0x10000) >>> 10), 0xDC00 + ((c.toNat - 0x10000) &&& 0x3FF)]
     field "UTF-16" (showBytes units 4)
 
+/-- Long name of a decomposition type, as in `PropertyValueAliases.txt` -/
+def decompositionType : Option CompatibilityTag → String
+  | none => "Canonical"
+  | some .font => "Font"
+  | some .noBreak => "Nobreak"
+  | some .initial => "Initial"
+  | some .medial => "Medial"
+  | some .final => "Final"
+  | some .isolated => "Isolated"
+  | some .circle => "Circle"
+  | some .super => "Super"
+  | some .sub => "Sub"
+  | some .vertical => "Vertical"
+  | some .wide => "Wide"
+  | some .narrow => "Narrow"
+  | some .small => "Small"
+  | some .square => "Square"
+  | some .fraction => "Fraction"
+  | some .compat => "Compat"
+
+/-- JSON array of the code points of a string -/
+def jsonCodes (s : String) : Json :=
+  Json.arr <| s.toList.toArray.map fun c => Json.str (toHexString c.val)
+
+/-- JSON object describing a character, with every field present -/
+def toJson (c : Char) : Json :=
+  let sc := getScript c
+  let (decompType, decompMap) := match getDecompositionMapping? c with
+    | some ⟨t, m⟩ => (Json.str (decompositionType t), jsonCodes (String.ofList m))
+    | none => (Json.str "None", jsonCodes c.toString)
+  let (numType, numValue) : String × Json := match lookupNumericValue c.val with
+    | some (.decimal d) => ("Decimal", Json.str (toString d))
+    | some (.digit d) => ("Digit", Json.str (toString d))
+    | some (.numeric n none) => ("Numeric", Json.str (toString n))
+    | some (.numeric n (some d)) => ("Numeric", Json.str s!"{n}/{d}")
+    | none => if isNumeric c then ("Numeric", Json.null) else ("None", Json.null)
+  let props := binaryProperties.filterMap fun (name, p) => if p c then some (Json.str name) else none
+  -- the `Name` property is empty where `getName` returns a code point label
+  let name := getName c
+  let name := if name.startsWith "<" then "" else name
+  Json.mkObj [
+    ("code", toHexString c.val),
+    ("char", c.toString),
+    ("Name", name),
+    ("General_Category", (getGC c).toAbbrev!),
+    ("Script", sc.toAbbrev),
+    ("Script_Extensions", Json.arr <| (getScriptSet c).toArray.map (Json.str ·.toAbbrev)),
+    ("Bidi_Class", (getBidiClass c).toAbbrev),
+    ("Bidi_Mirrored", isBidiMirrored c),
+    ("Canonical_Combining_Class", getCanonicalCombiningClass c),
+    ("Decomposition_Type", decompType),
+    ("Decomposition_Mapping", decompMap),
+    ("Numeric_Type", numType),
+    ("Numeric_Value", numValue),
+    ("Uppercase_Mapping", jsonCodes (getUpper c)),
+    ("Lowercase_Mapping", jsonCodes (getLower c)),
+    ("Titlecase_Mapping", jsonCodes (getTitle c)),
+    ("Case_Folding", jsonCodes (getCaseFolding c)),
+    ("Simple_Uppercase_Mapping", toHexString (getUpperChar c).val),
+    ("Simple_Lowercase_Mapping", toHexString (getLowerChar c).val),
+    ("Simple_Titlecase_Mapping", toHexString (getTitleChar c).val),
+    ("Simple_Case_Folding", toHexString (getCaseFoldingChar c).val),
+    ("Properties", Json.arr props.toArray)]
+
+/-- Print a character as one line of JSON -/
+def printJson (c : Char) : IO Unit :=
+  IO.println (toJson c).compress
+
 /-- What an argument asks to look up -/
 inductive Query
   /-- Each character of a string -/
@@ -261,13 +330,17 @@ def parseQuery (s : String) (text : Bool) : Query :=
     | none => if hasHexPrefix s then .invalid else .text s
 
 /-- Look up a code point -/
-def lookupCode (code : UInt32) (print : Char → IO Unit) : IO Unit := do
+def lookupCode (code : UInt32) (print : Char → IO Unit) (json : Bool) : IO Unit := do
   if h : code.IsValidChar then
     print ⟨code, h⟩
-  else if code ≤ Unicode.max then
-    IO.println s!"{toHexString code}  <surrogate-{toHexStringRaw code}> (not a character)"
   else
-    IO.println s!"{toHexString code}  (out of range)"
+    let error := if code ≤ Unicode.max then "surrogate" else "out of range"
+    if json then
+      IO.println (Json.mkObj [("code", toHexString code), ("error", error)]).compress
+    else if code ≤ Unicode.max then
+      IO.println s!"{toHexString code}  <surrogate-{toHexStringRaw code}> (not a character)"
+    else
+      IO.println s!"{toHexString code}  (out of range)"
 
 /-- Search names: all words must occur, case insensitive -/
 def searchNames (words : Array String) (print : Char → IO Unit) : IO Bool := do
@@ -288,10 +361,13 @@ def run (p : Parsed) : IO UInt32 := do
   if args.isEmpty then
     p.printHelp
     return 1
+  let json := p.hasFlag "json"
   let print : Char → IO Unit :=
-    if p.hasFlag "short" then printShort else (printFull · (p.hasFlag "all"))
+    if json then printJson
+    else if p.hasFlag "short" then printShort
+    else (printFull · (p.hasFlag "all"))
   if p.hasFlag "name" then
-    if ← searchNames args (if p.hasFlag "all" then print else printShort) then
+    if ← searchNames args (if json || p.hasFlag "all" then print else printShort) then
       return 0
     IO.eprintln "no character name contains all the given words"
     return 1
@@ -304,9 +380,9 @@ def run (p : Parsed) : IO UInt32 := do
         IO.eprintln s!"invalid code point or range: {arg}"
         return 1
     for code in codes do
-      unless first || p.hasFlag "short" do IO.println ""
+      unless first || json || p.hasFlag "short" do IO.println ""
       first := false
-      lookupCode code print
+      lookupCode code print json
   return 0
 
 /-- Command line interface -/
@@ -322,6 +398,7 @@ def lookupCmd : Cmd := `[Cli|
     s, short; "Show one line per character: code point, category, script and name."
     t, text;  "Treat every argument as text, even if it looks like a code point."
     n, name;  "Search for characters whose name contains all the given words."
+    j, json;  "Print one JSON object per line for each character, with every property."
 
   ARGS:
     ...inputs : String; "Code points, ranges, text, or name words with --name."

@@ -113,7 +113,7 @@ The `util` package has a command line tool that shows the properties of characte
 cd util && lake exe lookup é U+1F600 A..Z
 ```
 
-Arguments can be code points (`U+00E9`, `0xE9` or `233`), ranges (`U+0041..U+005A` or `A..Z`) or text. Use `--all` to show every property, `--short` for one line per character, and `--name` to search character names, as in `lake exe lookup --name greek small alpha`. Run `lake exe lookup --help` for all options.
+Arguments can be code points (`U+00E9`, `0xE9` or `233`), ranges (`U+0041..U+005A` or `A..Z`) or text. Use `--all` to show every property, `--short` for one line per character, `--json` for one JSON object per line, and `--name` to search character names, as in `lake exe lookup --name greek small alpha`. Run `lake exe lookup --help` for all options.
 
 ## Documentation
 
