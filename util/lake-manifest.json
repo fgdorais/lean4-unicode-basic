@@ -23,7 +23,7 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "e3a7ba8ed65cb42770dfdaf2bc009c8c1b06e8bd",
+   "rev": "230da7a72fffcb3ba32a982bc44247288faf1841",
    "name": "UnicodeData",
    "manifestFile": "lake-manifest.json",
    "inputRev": "main",
