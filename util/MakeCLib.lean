@@ -7,7 +7,7 @@ def clibDir : System.FilePath := ".."/"UnicodeCLib"
 
 def libDir : System.FilePath := ".."/"UnicodeBasic"
 
-/-- Property bits 32–42 of a `prop` row at code point `c` -/
+/-- Property bits 32–61 of a `prop` row at code point `c` -/
 def propBits (c : UInt32) : UInt64 := Id.run do
   let mut op : UInt64 := 0
   if PropList.isOtherUppercase c then
@@ -32,6 +32,44 @@ def propBits (c : UInt32) : UInt64 := Id.run do
     op := op ||| 0x20000000000
   if PropList.isIDCompatMathContinue c then
     op := op ||| 0x40000000000
+  if PropList.isDash c then
+    op := op ||| 0x80000000000
+  if PropList.isDeprecated c then
+    op := op ||| 0x100000000000
+  if PropList.isDiacritic c then
+    op := op ||| 0x200000000000
+  if PropList.isExtender c then
+    op := op ||| 0x400000000000
+  if PropList.isHyphen c then
+    op := op ||| 0x800000000000
+  if PropList.isIDSBinaryOperator c then
+    op := op ||| 0x1000000000000
+  if PropList.isIDSTrinaryOperator c then
+    op := op ||| 0x2000000000000
+  if PropList.isIDSUnaryOperator c then
+    op := op ||| 0x4000000000000
+  if PropList.isIdeographic c then
+    op := op ||| 0x8000000000000
+  if PropList.isLogicalOrderException c then
+    op := op ||| 0x10000000000000
+  if PropList.isModifierCombiningMark c then
+    op := op ||| 0x20000000000000
+  if PropList.isOtherGraphemeExtend c then
+    op := op ||| 0x40000000000000
+  if PropList.isPrependedConcatenationMark c then
+    op := op ||| 0x80000000000000
+  if PropList.isQuotationMark c then
+    op := op ||| 0x100000000000000
+  if PropList.isRadical c then
+    op := op ||| 0x200000000000000
+  if PropList.isSentenceTerminal c then
+    op := op ||| 0x400000000000000
+  if PropList.isSoftDotted c then
+    op := op ||| 0x800000000000000
+  if PropList.isTerminalPunctuation c then
+    op := op ||| 0x1000000000000000
+  if PropList.isUnifiedIdeograph c then
+    op := op ||| 0x2000000000000000
   return op
 
 /-- Rows of `t` with rows added for the code points between them that have property bits, such as
@@ -415,7 +453,7 @@ public def main : IO UInt32 := do
   makeTreeLean "CaseTree" "caseTree" "case" (natData caseTable) 63
   makeStageC "prop" "uint64_t" (expand (natData propTable) GC.Cn.toUInt64.toNat propValue)
     GC.Cn.toUInt64.toNat
-  makeTreeLean "PropTree" "propTree" "prop" (natData propTable) 43
+  makeTreeLean "PropTree" "propTree" "prop" (natData propTable) 62
   let unknown := (Script.ofAbbrev! "Zzzz").code.toNat
   makeStageC "script" "uint32_t" (expand (natData scriptTable) unknown) unknown
   makeTreeLean "ScriptTree" "scriptTree" "script" (natData scriptTable) 32
