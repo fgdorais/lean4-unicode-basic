@@ -144,6 +144,44 @@ public protected abbrev xidContinue : UInt64 := 0x10000000000
 public protected abbrev mathStart : UInt64 := 0x20000000000
 /-- `ID_Compat_Math_Continue` bit of `CLib.lookupProp` (internal use only) -/
 public protected abbrev mathContinue : UInt64 := 0x40000000000
+/-- `Dash` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev dash : UInt64 := 0x80000000000
+/-- `Deprecated` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev deprecated : UInt64 := 0x100000000000
+/-- `Diacritic` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev diacritic : UInt64 := 0x200000000000
+/-- `Extender` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev extender : UInt64 := 0x400000000000
+/-- `Hyphen` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev hyphen : UInt64 := 0x800000000000
+/-- `IDS_Binary_Operator` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev idsBinary : UInt64 := 0x1000000000000
+/-- `IDS_Trinary_Operator` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev idsTrinary : UInt64 := 0x2000000000000
+/-- `IDS_Unary_Operator` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev idsUnary : UInt64 := 0x4000000000000
+/-- `Ideographic` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev ideographic : UInt64 := 0x8000000000000
+/-- `Logical_Order_Exception` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev loe : UInt64 := 0x10000000000000
+/-- `Modifier_Combining_Mark` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev modifierMark : UInt64 := 0x20000000000000
+/-- `Other_Grapheme_Extend` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev oGraphemeExtend : UInt64 := 0x40000000000000
+/-- `Prepended_Concatenation_Mark` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev pcm : UInt64 := 0x80000000000000
+/-- `Quotation_Mark` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev quotation : UInt64 := 0x100000000000000
+/-- `Radical` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev radical : UInt64 := 0x200000000000000
+/-- `Sentence_Terminal` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev sentenceTerminal : UInt64 := 0x400000000000000
+/-- `Soft_Dotted` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev softDotted : UInt64 := 0x800000000000000
+/-- `Terminal_Punctuation` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev terminalPunct : UInt64 := 0x1000000000000000
+/-- `Unified_Ideograph` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev unifiedIdeograph : UInt64 := 0x2000000000000000
 
 /-- General category and `Other_*` property bits of a code point, looked up in the B-tree `t`
 (internal use only) -/
@@ -151,10 +189,10 @@ public protected abbrev mathContinue : UInt64 := 0x40000000000
   match t.find? c with
   | none => 0x20000000 -- Cn
   | some (block, k) =>
-    let d := block >>> (43 * k) &&& 0x7FFFFFFFFFF
+    let d := block >>> (62 * k) &&& 0x3FFFFFFFFFFFFFFF
     let gc := d &&& 0x3FFFFFFF
     let pb := d >>> 31 &&& 1
-    let op := d &&& 0x7FF00000000
+    let op := d &&& 0x3FFFFFFF00000000
     -- Alternating pairs, see `UnicodeCLib/prop.c`
     let gc :=
       if gc == 0x7 then -- LC
@@ -502,7 +540,8 @@ public def lookupNumericValue (c : UInt32) : Option NumericType :=
 
   Unicode properties: `Other_Alphabetic`, `Other_Lowercase`, `Other_Uppercase`, `Other_Math`,
   `Other_ID_Start`, `Other_ID_Continue`, `Pattern_Syntax`, `XID_Start`, `XID_Continue`,
-  `ID_Compat_Math_Start`, `ID_Compat_Math_Continue` -/
+  `ID_Compat_Math_Start`, `ID_Compat_Math_Continue` and the other binary properties of
+  `PropList.txt` -/
 public def lookupOther (c : UInt32) : UInt32 :=
   CLib.lookupProp c >>> 32 |>.toUInt32
 
@@ -623,6 +662,148 @@ public def lookupIDCompatMathStart (c : UInt32) : Bool :=
 @[expose, inline]
 public def lookupIDCompatMathContinue (c : UInt32) : Bool :=
   CLib.lookupProp c &&& CLib.mathContinue != 0
+
+/-- Check if code point has property `Dash` using lookup table
+
+  Unicode property: `Dash` -/
+@[expose, inline]
+public def lookupDash (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.dash != 0
+
+/-- Check if code point has property `Deprecated` using lookup table
+
+  Unicode property: `Deprecated` -/
+@[expose, inline]
+public def lookupDeprecated (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.deprecated != 0
+
+/-- Check if code point has property `Diacritic` using lookup table
+
+  Unicode property: `Diacritic` -/
+@[expose, inline]
+public def lookupDiacritic (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.diacritic != 0
+
+/-- Check if code point has property `Extender` using lookup table
+
+  Unicode property: `Extender` -/
+@[expose, inline]
+public def lookupExtender (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.extender != 0
+
+/-- Check if code point has property `Hyphen` using lookup table
+
+  Unicode property: `Hyphen` -/
+@[expose, inline]
+public def lookupHyphen (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.hyphen != 0
+
+/-- Check if code point has property `IDS_Binary_Operator` using lookup table
+
+  Unicode property: `IDS_Binary_Operator` -/
+@[expose, inline]
+public def lookupIDSBinaryOperator (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.idsBinary != 0
+
+/-- Check if code point has property `IDS_Trinary_Operator` using lookup table
+
+  Unicode property: `IDS_Trinary_Operator` -/
+@[expose, inline]
+public def lookupIDSTrinaryOperator (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.idsTrinary != 0
+
+/-- Check if code point has property `IDS_Unary_Operator` using lookup table
+
+  Unicode property: `IDS_Unary_Operator` -/
+@[expose, inline]
+public def lookupIDSUnaryOperator (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.idsUnary != 0
+
+/-- Check if code point has property `Ideographic` using lookup table
+
+  Unicode property: `Ideographic` -/
+@[expose, inline]
+public def lookupIdeographic (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.ideographic != 0
+
+/-- Check if code point has property `Logical_Order_Exception` using lookup table
+
+  Unicode property: `Logical_Order_Exception` -/
+@[expose, inline]
+public def lookupLogicalOrderException (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.loe != 0
+
+/-- Check if code point has property `Modifier_Combining_Mark` using lookup table
+
+  Unicode property: `Modifier_Combining_Mark` -/
+@[expose, inline]
+public def lookupModifierCombiningMark (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.modifierMark != 0
+
+/-- Check if code point has property `Prepended_Concatenation_Mark` using lookup table
+
+  Unicode property: `Prepended_Concatenation_Mark` -/
+@[expose, inline]
+public def lookupPrependedConcatenationMark (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.pcm != 0
+
+/-- Check if code point has property `Quotation_Mark` using lookup table
+
+  Unicode property: `Quotation_Mark` -/
+@[expose, inline]
+public def lookupQuotationMark (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.quotation != 0
+
+/-- Check if code point has property `Radical` using lookup table
+
+  Unicode property: `Radical` -/
+@[expose, inline]
+public def lookupRadical (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.radical != 0
+
+/-- Check if code point has property `Sentence_Terminal` using lookup table
+
+  Unicode property: `Sentence_Terminal` -/
+@[expose, inline]
+public def lookupSentenceTerminal (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.sentenceTerminal != 0
+
+/-- Check if code point has property `Soft_Dotted` using lookup table
+
+  Unicode property: `Soft_Dotted` -/
+@[expose, inline]
+public def lookupSoftDotted (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.softDotted != 0
+
+/-- Check if code point has property `Terminal_Punctuation` using lookup table
+
+  Unicode property: `Terminal_Punctuation` -/
+@[expose, inline]
+public def lookupTerminalPunctuation (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.terminalPunct != 0
+
+/-- Check if code point has property `Unified_Ideograph` using lookup table
+
+  Unicode property: `Unified_Ideograph` -/
+@[expose, inline]
+public def lookupUnifiedIdeograph (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.unifiedIdeograph != 0
+
+/-- Check if code point is a grapheme extender using lookup table
+
+  Unicode property: `Grapheme_Extend` -/
+@[expose, inline]
+public def lookupGraphemeExtend (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& (CLib.oGraphemeExtend ||| (GC.Mn ||| GC.Me).toUInt64) != 0
+
+/-- Check if code point is a grapheme base using lookup table
+
+  Unicode property: `Grapheme_Base` -/
+@[expose, inline]
+public def lookupGraphemeBase (c : UInt32) : Bool :=
+  let p := CLib.lookupProp c
+  let m := CLib.oGraphemeExtend ||| (GC.Mn ||| GC.Me ||| GC.C ||| GC.Zl ||| GC.Zp).toUInt64
+  p &&& m == 0
 
 /-- Check if code point is a noncharacter code point
 
