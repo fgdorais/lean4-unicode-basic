@@ -67,22 +67,19 @@ def statsProp (array : Array (UInt32 × UInt32)) : Id <| Nat × Nat := do
   return (array.size, ct)
 
 def mkBidiClass : IO <| Array (UInt32 × UInt32 × BidiClass) := do
+  -- `DerivedBidiClass` also gives the defaults for code points not in `UnicodeData.txt`
   let mut t := #[]
-  for d in UnicodeData.data.get do
-    if d.name.takeEnd 7 == ", Last>" then
-      match t.back? with
-      | some (c₀, _, bc) =>
-        t := t.pop.push (c₀, d.code, bc)
-      | none => unreachable!
-    else
-      match t.back? with
-      | some (c₀, c₁, bc) =>
-        if d.code = c₁ + 1 && d.bidi == bc then
-          t := t.pop.push (c₀, c₁+1, bc)
-        else
-          t := t.push (d.code, d.code, d.bidi)
-      | none =>
-        t := t.push (d.code, d.code, d.bidi)
+  for n in [0:0x110000] do
+    let c := n.toUInt32
+    let bc := DerivedBidiClass.get c
+    match t.back? with
+    | some (c₀, c₁, bc') =>
+      if c = c₁ + 1 && bc == bc' then
+        t := t.pop.push (c₀, c, bc)
+      else
+        t := t.push (c, c, bc)
+    | none =>
+      t := t.push (c, c, bc)
   return t
 
 def mkBidiMirrored : IO <| Array (UInt32 × UInt32) := do
