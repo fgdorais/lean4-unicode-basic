@@ -7,20 +7,63 @@ def clibDir : System.FilePath := ".."/"UnicodeCLib"
 
 def libDir : System.FilePath := ".."/"UnicodeBasic"
 
-def propTable : Array (UInt32 × UInt32 × UInt64) := Id.run do
+/-- Property bits 32–42 of a `prop` row at code point `c` -/
+def propBits (c : UInt32) : UInt64 := Id.run do
+  let mut op : UInt64 := 0
+  if PropList.isOtherUppercase c then
+    op := op ||| 0x100000000
+  if PropList.isOtherLowercase c then
+    op := op ||| 0x200000000
+  if PropList.isOtherAlphabetic c then
+    op := op ||| 0x400000000
+  if PropList.isOtherMath c then
+    op := op ||| 0x800000000
+  if PropList.isOtherIDStart c then
+    op := op ||| 0x1000000000
+  if PropList.isOtherIDContinue c then
+    op := op ||| 0x2000000000
+  if PropList.isPatternSyntax c then
+    op := op ||| 0x4000000000
+  if DerivedCoreProperties.isXIDStart c then
+    op := op ||| 0x8000000000
+  if DerivedCoreProperties.isXIDContinue c then
+    op := op ||| 0x10000000000
+  if PropList.isIDCompatMathStart c then
+    op := op ||| 0x20000000000
+  if PropList.isIDCompatMathContinue c then
+    op := op ||| 0x40000000000
+  return op
+
+/-- Rows of `t` with rows added for the code points between them that have property bits, such as
+the unassigned `Pattern_Syntax` code points -/
+def addUnassignedProps (t : Array (UInt32 × UInt32 × UInt64)) :
+    Array (UInt32 × UInt32 × UInt64) := Id.run do
+  let mut r := #[]
+  let mut next : UInt32 := 0
+  for row in t ++ #[(0x110000, 0x110000, 0)] do
+    for c in [next.toNat:row.1.toNat] do
+      let c := c.toUInt32
+      let op := propBits c
+      if op != 0 then
+        let d := op ||| GC.Cn.toUInt64
+        match r.back? with
+        | some (c₀, c₁, d₀) =>
+          if c₁ + 1 == c && d₀ == d then
+            r := r.pop.push (c₀, c, d)
+          else
+            r := r.push (c, c, d)
+        | none => r := r.push (c, c, d)
+    if row.1 < 0x110000 then
+      r := r.push row
+      next := row.2.1 + 1
+  return r
+
+def propTable : Array (UInt32 × UInt32 × UInt64) := addUnassignedProps <| Id.run do
   let mut t : Array (UInt32 × UInt32 × UInt64) := #[(0, 0, GC.Cc.toUInt64)]
   for data in UnicodeData.data.get[1:] do
     let c := data.code
     let gc := data.gc
-    let mut op : UInt64 := 0
-    if PropList.isOtherUppercase c then
-      op := op ||| 0x100000000
-    if PropList.isOtherLowercase c then
-      op := op ||| 0x200000000
-    if PropList.isOtherAlphabetic c then
-      op := op ||| 0x400000000
-    if PropList.isOtherMath c then
-      op := op ||| 0x800000000
+    let op := propBits c
     let d := op ||| gc.toUInt64
     let (c₀, c₁, d₀) := t.back!
     if data.name.takeEnd 7 == ", Last>" then
@@ -372,7 +415,7 @@ public def main : IO UInt32 := do
   makeTreeLean "CaseTree" "caseTree" "case" (natData caseTable) 63
   makeStageC "prop" "uint64_t" (expand (natData propTable) GC.Cn.toUInt64.toNat propValue)
     GC.Cn.toUInt64.toNat
-  makeTreeLean "PropTree" "propTree" "prop" (natData propTable) 36
+  makeTreeLean "PropTree" "propTree" "prop" (natData propTable) 43
   let unknown := (Script.ofAbbrev! "Zzzz").code.toNat
   makeStageC "script" "uint32_t" (expand (natData scriptTable) unknown) unknown
   makeTreeLean "ScriptTree" "scriptTree" "script" (natData scriptTable) 32

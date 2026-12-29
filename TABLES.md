@@ -174,8 +174,11 @@ every row gets the default value. The value of a code point is the `data` of its
   `Scripts.txt`. Default: `Zzzz` (Unknown).
 - **`prop.c`**, `unicode_prop_lookup`: `data` low 32 bits hold the `GC` bit mask (one bit per
   general category, as in `basic.h` and `UnicodeBasic.Types`), high 32 bits hold
-  `Other_Uppercase` (bit 32), `Other_Lowercase` (33), `Other_Alphabetic` (34) and `Other_Math` (35).
-  Default: `Cn`.
+  `Other_Uppercase` (bit 32), `Other_Lowercase` (33), `Other_Alphabetic` (34), `Other_Math` (35),
+  `Other_ID_Start` (36), `Other_ID_Continue` (37), `Pattern_Syntax` (38), `XID_Start` (39),
+  `XID_Continue` (40), `ID_Compat_Math_Start` (41) and `ID_Compat_Math_Continue` (42). Unassigned
+  code points with one of these bits (such as reserved `Pattern_Syntax` code points) get rows of
+  their own with category `Cn`. Default: `Cn`.
 - **`bidi_class.c`**, `unicode_bidi_class_lookup`: `data` is the index of the class in
   `CLib.bidiClasses` (the constructor order of `BidiClass`). Default: `BN`.
 - **`combining_class.c`**, `unicode_combining_class_lookup`: `data` is the class. Default: `0`.
@@ -224,7 +227,7 @@ over the rows: each internal node
 `node key left right` is one step of it, with `key` the `cmin` of the middle row, and the search
 continues in a leaf once at most 64 rows are left. A leaf `leaf lo hi keys block` holds rows `lo`
 to `hi - 1`, with their `cmin` and `cmax` packed 42 bits per row in `keys` and their data packed
-in `block`: 63 bits per row for `case`, 36 for `prop`, 32 for `script`, 5 for `bidi_class`, 8 for
+in `block`: 63 bits per row for `case`, 43 for `prop`, 32 for `script`, 5 for `bidi_class`, 8 for
 `combining_class`, 52 for `numeric`, 1 for `bidi_mirrored` and `default_ignorable`, 84 for
 `decomposition` and 85 for `case_folding`. `Internal.BTree` (in
 `UnicodeBasic/Internal/BTree.lean`) is generic in the block type, so tables whose values are not
@@ -277,7 +280,8 @@ properties are bit tests on one `lookupProp` call, for example
 lookupAlphabetic c = (CLib.lookupProp c &&& (oAlpha ||| (GC.L ||| GC.Nl))) != 0
 ```
 
-and `lookupCased`, `lookupLowercase`, `lookupUppercase`, `lookupMath` work the same way.
+and `lookupCased`, `lookupLowercase`, `lookupUppercase`, `lookupMath`, `lookupIDStart`,
+`lookupIDContinue` and the other identifier properties work the same way.
 
 ## 5. The public API on top
 
@@ -285,7 +289,7 @@ The functions in `UnicodeBasic.lean` take `Char`, call the matching `lookup*` on
 convert the result to the public type. There are no ASCII shortcuts: every code point goes
 through the same lookup, so the kernel reduces ASCII and non-ASCII characters the same way. Some
 properties need no table at all: `isBidiControl`, `isHexDigit`, `isNoncharacterCodePoint` and
-`isWhiteSpace` are short range tests.
+`isWhiteSpace` and `isPatternWhiteSpace` are short range tests.
 
 Docstrings on these functions describe behavior and name the Unicode property they implement. They
 never mention tables, encodings or shortcuts; implementation notes go in `--` comments.

@@ -17,12 +17,18 @@ Unicode properties that are currently supported by `UnicodeBasic` include:
 * `Default_Ignorable_Code_Point`
 * `General_Category`
 * `Hex_Digit`
+* `ID_Compat_Math_Continue`
+* `ID_Compat_Math_Start`
+* `ID_Continue`
+* `ID_Start`
 * `Lowercase`
 * `Math`
 * `Name`
 * `Noncharacter_Code_Point`
 * `Numeric_Type`
 * `Numeric_Value`
+* `Pattern_Syntax`
+* `Pattern_White_Space`
 * `Script`
 * `Script_Extensions`
 * `Simple_Case_Folding`
@@ -31,6 +37,8 @@ Unicode properties that are currently supported by `UnicodeBasic` include:
 * `Simple_Uppercase_Mapping`
 * `Uppercase`
 * `White_Space`
+* `XID_Continue`
+* `XID_Start`
 
 To keep the `UnicodeBasic` library lightweight, only commonly used properties can be supported. If you need a property not yet in the list above, please submit a feature request!
 

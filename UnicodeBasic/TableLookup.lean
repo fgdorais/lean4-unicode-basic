@@ -130,6 +130,20 @@ public protected abbrev oLower : UInt64 := 0x200000000
 public protected abbrev oAlpha : UInt64 := 0x400000000
 /-- `Other_Math` bit of `CLib.lookupProp` (internal use only) -/
 public protected abbrev oMath  : UInt64 := 0x800000000
+/-- `Other_ID_Start` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev oIDStart : UInt64 := 0x1000000000
+/-- `Other_ID_Continue` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev oIDContinue : UInt64 := 0x2000000000
+/-- `Pattern_Syntax` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev patSyntax : UInt64 := 0x4000000000
+/-- `XID_Start` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev xidStart : UInt64 := 0x8000000000
+/-- `XID_Continue` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev xidContinue : UInt64 := 0x10000000000
+/-- `ID_Compat_Math_Start` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev mathStart : UInt64 := 0x20000000000
+/-- `ID_Compat_Math_Continue` bit of `CLib.lookupProp` (internal use only) -/
+public protected abbrev mathContinue : UInt64 := 0x40000000000
 
 /-- General category and `Other_*` property bits of a code point, looked up in the B-tree `t`
 (internal use only) -/
@@ -137,10 +151,10 @@ public protected abbrev oMath  : UInt64 := 0x800000000
   match t.find? c with
   | none => 0x20000000 -- Cn
   | some (block, k) =>
-    let d := block >>> (36 * k) &&& 0xFFFFFFFFF
+    let d := block >>> (43 * k) &&& 0x7FFFFFFFFFF
     let gc := d &&& 0x3FFFFFFF
     let pb := d >>> 31 &&& 1
-    let op := d &&& 0xF00000000
+    let op := d &&& 0x7FF00000000
     -- Alternating pairs, see `UnicodeCLib/prop.c`
     let gc :=
       if gc == 0x7 then -- LC
@@ -486,7 +500,9 @@ public def lookupNumericValue (c : UInt32) : Option NumericType :=
 
 /-- Get other properties using lookup table
 
-  Unicode properties: `Other_Alphabetic`, `Other_Lowercase`, `Other_Uppercase`, `Other_Math` -/
+  Unicode properties: `Other_Alphabetic`, `Other_Lowercase`, `Other_Uppercase`, `Other_Math`,
+  `Other_ID_Start`, `Other_ID_Continue`, `Pattern_Syntax`, `XID_Start`, `XID_Continue`,
+  `ID_Compat_Math_Start`, `ID_Compat_Math_Continue` -/
 public def lookupOther (c : UInt32) : UInt32 :=
   CLib.lookupProp c >>> 32 |>.toUInt32
 
@@ -539,6 +555,74 @@ public def lookupLowercase (c : UInt32) : Bool :=
 public def lookupMath (c : UInt32) : Bool :=
   let m := CLib.oMath ||| GC.Sm.toUInt64
   CLib.lookupProp c &&& m != 0
+
+/-- Check if code point is a pattern white space character
+
+  Unicode property: `Pattern_White_Space` -/
+@[expose, inline]
+public def lookupPatternWhiteSpace (c : UInt32) : Bool :=
+  -- `Pattern_White_Space` is immutable (Unicode Character Encoding Stability Policy)
+  c ≤ 0x000D && 0x0009 ≤ c || -- [5] <control-0009>..<control-000D>
+  c == 0x0020 ||              --     SPACE
+  c == 0x0085 ||              --     <control-0085>
+  c ≤ 0x200F && 0x200E ≤ c || -- [2] LEFT-TO-RIGHT MARK..RIGHT-TO-LEFT MARK
+  c ≤ 0x2029 && 0x2028 ≤ c    -- [2] LINE SEPARATOR..PARAGRAPH SEPARATOR
+
+/-- Check if code point is a pattern syntax character using lookup table
+
+  Unicode property: `Pattern_Syntax` -/
+@[expose, inline]
+public def lookupPatternSyntax (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.patSyntax != 0
+
+/-- Check if code point can start an identifier using lookup table
+
+  Unicode property: `ID_Start` -/
+@[expose, inline]
+public def lookupIDStart (c : UInt32) : Bool :=
+  let p := CLib.lookupProp c
+  p &&& (CLib.oIDStart ||| (GC.L ||| GC.Nl).toUInt64) != 0 && p &&& CLib.patSyntax == 0 &&
+    !lookupPatternWhiteSpace c
+
+/-- Check if code point can continue an identifier using lookup table
+
+  Unicode property: `ID_Continue` -/
+@[expose, inline]
+public def lookupIDContinue (c : UInt32) : Bool :=
+  let p := CLib.lookupProp c
+  let m := CLib.oIDStart ||| CLib.oIDContinue |||
+    (GC.L ||| GC.Nl ||| GC.Mn ||| GC.Mc ||| GC.Nd ||| GC.Pc).toUInt64
+  p &&& m != 0 && p &&& CLib.patSyntax == 0 && !lookupPatternWhiteSpace c
+
+/-- Check if code point can start an identifier, closed under NFKC, using lookup table
+
+  Unicode property: `XID_Start` -/
+@[expose, inline]
+public def lookupXIDStart (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.xidStart != 0
+
+/-- Check if code point can continue an identifier, closed under NFKC, using lookup table
+
+  Unicode property: `XID_Continue` -/
+@[expose, inline]
+public def lookupXIDContinue (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.xidContinue != 0
+
+/-- Check if code point can start an identifier in the mathematical compatibility notation
+  profile using lookup table
+
+  Unicode property: `ID_Compat_Math_Start` -/
+@[expose, inline]
+public def lookupIDCompatMathStart (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.mathStart != 0
+
+/-- Check if code point can continue an identifier in the mathematical compatibility notation
+  profile using lookup table
+
+  Unicode property: `ID_Compat_Math_Continue` -/
+@[expose, inline]
+public def lookupIDCompatMathContinue (c : UInt32) : Bool :=
+  CLib.lookupProp c &&& CLib.mathContinue != 0
 
 /-- Check if code point is a noncharacter code point
 
