@@ -17,6 +17,11 @@ example : GeneralCategory.isNumber '٣' = true := by decide +kernel
 example : GeneralCategory.isLetter '日' = true := by decide +kernel
 example : GeneralCategory.isLetter '\u0378' = false := by decide +kernel
 example : isAlphabetic 'ا' = true := by decide +kernel
+example : isIDStart 'é' = true := by decide +kernel
+example : isIDContinue '٣' = true := by decide +kernel
+example : isXIDContinue '\u037A' = false := by decide +kernel
+example : isPatternSyntax '+' = true := by decide +kernel
+example : isIDCompatMathStart '∂' = true := by decide +kernel
 example : isUppercase 'Σ' = true := by decide +kernel
 example : isLowercase 'ς' = true := by decide +kernel
 example : getUpperChar 'é' = 'É' := by decide +kernel
@@ -242,6 +247,30 @@ def testUppercase (d : UnicodeData) : Bool :=
     | _ => PropList.isOtherUppercase d.code
   v == isUppercase d.char
 
+def testIDStart (d : UnicodeData) : Bool :=
+  DerivedCoreProperties.isIDStart d.code == isIDStart d.char
+
+def testIDContinue (d : UnicodeData) : Bool :=
+  DerivedCoreProperties.isIDContinue d.code == isIDContinue d.char
+
+def testXIDStart (d : UnicodeData) : Bool :=
+  DerivedCoreProperties.isXIDStart d.code == isXIDStart d.char
+
+def testXIDContinue (d : UnicodeData) : Bool :=
+  DerivedCoreProperties.isXIDContinue d.code == isXIDContinue d.char
+
+def testIDCompatMathStart (d : UnicodeData) : Bool :=
+  PropList.isIDCompatMathStart d.code == isIDCompatMathStart d.char
+
+def testIDCompatMathContinue (d : UnicodeData) : Bool :=
+  PropList.isIDCompatMathContinue d.code == isIDCompatMathContinue d.char
+
+def testPatternSyntax (d : UnicodeData) : Bool :=
+  PropList.isPatternSyntax d.code == isPatternSyntax d.char
+
+def testPatternWhiteSpace (d : UnicodeData) : Bool :=
+  PropList.isPatternWhiteSpace d.code == isPatternWhiteSpace d.char
+
 def testWhiteSpace (d : UnicodeData) : Bool :=
   PropList.isWhiteSpace d.code == isWhiteSpace d.char
 
@@ -264,16 +293,24 @@ def tests : Array (String × (UnicodeData → Bool)) := #[
   ("Cased", testCased),
   ("Decomposition_Mapping", testDecompositionMapping),
   ("Default_Ignorable_Code_Point", testDefaultIgnorableCodePoint),
+  ("ID_Compat_Math_Continue", testIDCompatMathContinue),
+  ("ID_Compat_Math_Start", testIDCompatMathStart),
+  ("ID_Continue", testIDContinue),
+  ("ID_Start", testIDStart),
   ("Lowercase", testLowercase),
   ("Math", testMath),
   ("Name", testName),
   ("Noncharacter_Code_Point", testNoncharacterCodePoint),
+  ("Pattern_Syntax", testPatternSyntax),
+  ("Pattern_White_Space", testPatternWhiteSpace),
   ("Uppercase", testUppercase),
   ("Numeric_Value", testNumericValue),
   ("Script", testScript),
   ("Script_Extensions", testScriptExtensions),
   ("General_Category", testGeneralCategory),
-  ("White_Space", testWhiteSpace)]
+  ("White_Space", testWhiteSpace),
+  ("XID_Continue", testXIDContinue),
+  ("XID_Start", testXIDStart)]
 
 public def main (args : List String) : IO UInt32 := do
   let args := if args.isEmpty then tests.map Prod.fst ++ treeTests.map Prod.fst else args.toArray
